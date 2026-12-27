@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 from flask_login import UserMixin
-
+from sqlalchemy import Index, func
 from werkzeug.security import generate_password_hash, check_password_hash
 
 from app.extensions import db, login_manager
@@ -19,6 +19,19 @@ class User(UserMixin, db.Model):
         db.DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),
         nullable=False
+    )
+
+    __table_args__ = (
+        Index(
+            "uq_users_username_lower",
+            func.lower(username),
+            unique=True
+        ),
+        Index(
+            "uq_users_email_lower",
+            func.lower(email),
+            unique=True
+        ),
     )
 
     projects = db.relationship(

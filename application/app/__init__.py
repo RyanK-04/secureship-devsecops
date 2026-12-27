@@ -5,7 +5,13 @@ load_dotenv()
 from flask import Flask
 
 from app.config import Config
-from app.extensions import db, migrate, login_manager, csrf
+from app.extensions import (
+    db,
+    migrate,
+    login_manager,
+    csrf,
+    limiter
+)
 
 
 def create_app(config_class=Config):
@@ -24,6 +30,7 @@ def create_app(config_class=Config):
 
     login_manager.init_app(app)
     csrf.init_app(app)
+    limiter.init_app(app)
 
     login_manager.login_view = "auth.login"
     login_manager.login_message_category = "info"

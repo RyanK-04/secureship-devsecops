@@ -3,7 +3,7 @@ from flask_login import login_user, logout_user, current_user
 from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 
-from app.extensions import db
+from app.extensions import db, limiter
 from app.forms import RegistrationForm, LoginForm
 from app.models import User
 
@@ -11,6 +11,7 @@ auth = Blueprint("auth", __name__, url_prefix="/auth")
 
 
 @auth.route("/register", methods=["GET", "POST"])
+@limiter.limit("5 per hour", methods=["POST"])
 def register():
 
     if current_user.is_authenticated:
@@ -72,6 +73,7 @@ def register():
 
 
 @auth.route("/login", methods=["GET", "POST"])
+@limiter.limit("5 per minute", methods=["POST"])
 def login():
 
     if current_user.is_authenticated:
