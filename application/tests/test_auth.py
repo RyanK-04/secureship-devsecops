@@ -174,3 +174,129 @@ def test_csrf_protection(client):
     )
 
     assert response.status_code == 400
+
+def test_duplicate_email_registration(client):
+    token = get_csrf_token(client, "/auth/register")
+
+    client.post(
+        "/auth/register",
+        data={
+            "username": "firstuser",
+            "email": "test@example.com",
+            "password": "SecurePass123",
+            "confirm_password": "SecurePass123",
+            "csrf_token": token
+        }
+    )
+
+    response = client.post(
+        "/auth/register",
+        data={
+            "username": "seconduser",
+            "email": "test@example.com",
+            "password": "SecurePass123",
+            "confirm_password": "SecurePass123",
+            "csrf_token": token
+        }
+    )
+
+    assert response.status_code == 200
+    assert b"Username or email is already registered." in response.data
+
+
+def test_password_mismatch_registration(client):
+    token = get_csrf_token(client, "/auth/register")
+
+    response = client.post(
+        "/auth/register",
+        data={
+            "username": "testuser",
+            "email": "test@example.com",
+            "password": "SecurePass123",
+            "confirm_password": "DifferentPass123",
+            "csrf_token": token
+        }
+    )
+
+    assert response.status_code == 200
+
+    user = db.session.execute(
+        db.select(User).where(User.username == "testuser")
+    ).scalar_one_or_none()
+
+    assert user is None
+
+
+def test_short_password_registration(client):
+    token = get_csrf_token(client, "/auth/register")
+
+    response = client.post(
+        "/auth/register",
+        data={
+            "username": "testuser",
+            "email": "test@example.com",
+            "password": "Short1",
+            "confirm_password": "Short1",
+            "csrf_token": token
+        }
+    )
+
+    assert response.status_code == 200
+
+    user = db.session.execute(
+        db.select(User).where(User.username == "testuser")
+    ).scalar_one_or_none()
+
+    assert user is None
+
+
+def test_invalid_email_registration(client):
+    token = get_csrf_token(client, "/auth/register")
+
+    response = client.post(
+        "/auth/register",
+        data={
+            "username": "testuser",
+            "email": "invalid-email",
+            "password": "SecurePass123",
+            "confirm_password": "SecurePass123",
+            "csrf_token": token
+        }
+    )
+
+    assert response.status_code == 200
+
+    user = db.session.execute(
+        db.select(User).where(User.username == "testuser")
+    ).scalar_one_or_none()
+
+    assert user is None
+
+
+def test_username_registration_is_case_insensitive(client):
+    token = get_csrf_token(client, "/auth/register")
+
+    client.post(
+        "/auth/register",
+        data={
+            "username": "testuser",
+            "email": "first@example.com",
+            "password": "SecurePass123",
+            "confirm_password": "SecurePass123",
+            "csrf_token": token
+        }
+    )
+
+    response = client.post(
+        "/auth/register",
+        data={
+            "username": "TestUser",
+            "email": "second@example.com",
+            "password": "SecurePass123",
+            "confirm_password": "SecurePass123",
+            "csrf_token": token
+        }
+    )
+
+    assert response.status_code == 200
+    assert b"Username or email is already registered." in response.data

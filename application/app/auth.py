@@ -1,6 +1,7 @@
 from flask import Blueprint, flash, redirect, render_template, url_for
 from flask_login import login_user, logout_user, current_user
 from sqlalchemy import or_
+from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
 from app.forms import RegistrationForm, LoginForm
@@ -19,20 +20,24 @@ def register():
 
     if form.validate_on_submit():
 
-        username = form.username.data.strip()
+        # Normalize user input before checking or storing it.
+        username = form.username.data.strip().lower()
         email = form.email.data.strip().lower()
 
         existing_user = db.session.execute(
             db.select(User).where(
                 or_(
-                    db.func.lower(User.username) == username.lower(),
+                    db.func.lower(User.username) == username,
                     db.func.lower(User.email) == email
                 )
             )
         ).scalar_one_or_none()
 
         if existing_user:
-            flash("Username or email is already registered.", "danger")
+            flash(
+                "Username or email is already registered.",
+                "danger"
+            )
             return render_template("auth/register.html", form=form)
 
         user = User(
@@ -42,10 +47,24 @@ def register():
 
         user.set_password(form.password.data)
 
-        db.session.add(user)
-        db.session.commit()
+        try:
+            db.session.add(user)
+            db.session.commit()
 
-        flash("Registration successful. You can now log in.", "success")
+        except IntegrityError:
+            db.session.rollback()
+
+            flash(
+                "Username or email is already registered.",
+                "danger"
+            )
+
+            return render_template("auth/register.html", form=form)
+
+        flash(
+            "Registration successful. You can now log in.",
+            "success"
+        )
 
         return redirect(url_for("auth.login"))
 
@@ -62,11 +81,11 @@ def login():
 
     if form.validate_on_submit():
 
-        username = form.username.data.strip()
+        username = form.username.data.strip().lower()
 
         user = db.session.execute(
             db.select(User).where(
-                db.func.lower(User.username) == username.lower()
+                db.func.lower(User.username) == username
             )
         ).scalar_one_or_none()
 
