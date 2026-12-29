@@ -56,8 +56,10 @@ url = URL.create(
 print(url.render_as_string(hide_password=False))
 ')"
 
+                VENV_PYTHON="$(pwd)/.venv/bin/python"
+
                 cd application
-                ../.venv/bin/python -m pytest -q tests
+                "$VENV_PYTHON" -m pytest -q tests
             '''
         }
     }
