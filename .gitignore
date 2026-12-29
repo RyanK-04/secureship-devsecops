@@ -36,3 +36,7 @@ temp/
 dist/
 build/
 .git.sha1-backup/
+
+# Trivy scan reports
+application/trivy-report.json
+application/trivy-os-report.json
