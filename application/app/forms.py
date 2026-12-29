@@ -1,10 +1,16 @@
 from flask_wtf import FlaskForm
-from wtforms import StringField, PasswordField, SubmitField
+from wtforms import (
+    StringField,
+    PasswordField,
+    SubmitField,
+    TextAreaField
+)
 from wtforms.validators import (
     DataRequired,
     Email,
     EqualTo,
-    Length
+    Length,
+    Optional
 )
 
 
@@ -57,3 +63,22 @@ class LoginForm(FlaskForm):
     )
 
     submit = SubmitField("Login")
+
+class ProjectForm(FlaskForm):
+    name = StringField(
+        "Project Name",
+        validators=[
+            DataRequired(),
+            Length(min=3, max=120)
+        ]
+    )
+
+    description = TextAreaField(
+        "Description",
+        validators=[
+            Optional(),
+            Length(max=5000)
+        ]
+    )
+
+    submit = SubmitField("Save Project")

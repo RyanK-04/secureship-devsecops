@@ -1,0 +1,49 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit {{ project.name }} | SecureShip</title>
+</head>
+<body>
+    <h1>Edit Project</h1>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <p>{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    <form method="POST">
+        {{ form.hidden_tag() }}
+
+        <div>
+            {{ form.name.label }}
+            {{ form.name(maxlength="120") }}
+
+            {% for error in form.name.errors %}
+                <p>{{ error }}</p>
+            {% endfor %}
+        </div>
+
+        <div>
+            {{ form.description.label }}
+            {{ form.description(rows="5", maxlength="5000") }}
+
+            {% for error in form.description.errors %}
+                <p>{{ error }}</p>
+            {% endfor %}
+        </div>
+
+        {{ form.submit() }}
+    </form>
+
+    <p>
+        <a href="{{ url_for(
+            'main.view_project',
+            project_id=project.id
+        ) }}">Cancel</a>
+    </p>
+</body>
+</html>
