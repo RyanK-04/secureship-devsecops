@@ -1,4 +1,6 @@
 
+from datetime import datetime, time, timezone
+
 from flask import (
     Blueprint,
     jsonify,
@@ -10,10 +12,41 @@ from flask import (
 from flask_login import login_required, current_user
 
 from app.extensions import db
-from app.forms import ProjectForm
-from app.models import Project
+from app.forms import ProjectForm, TaskForm
+from app.models import Project, Task
 
 main = Blueprint("main", __name__)
+
+
+def get_owned_project(project_id):
+    return db.session.execute(
+        db.select(Project).where(
+            Project.id == project_id,
+            Project.user_id == current_user.id
+        )
+    ).scalar_one_or_none()
+
+
+def get_owned_task(task_id):
+    return db.session.execute(
+        db.select(Task)
+        .join(Project)
+        .where(
+            Task.id == task_id,
+            Project.user_id == current_user.id
+        )
+    ).scalar_one_or_none()
+
+
+def task_due_datetime(due_date):
+    if due_date is None:
+        return None
+
+    return datetime.combine(
+        due_date,
+        time.min,
+        tzinfo=timezone.utc
+    )
 
 
 @main.route("/", methods=["GET"])
@@ -82,12 +115,7 @@ def create_project():
 @main.route("/projects/<int:project_id>", methods=["GET"])
 @login_required
 def view_project(project_id):
-    project = db.session.execute(
-        db.select(Project).where(
-            Project.id == project_id,
-            Project.user_id == current_user.id
-        )
-    ).scalar_one_or_none()
+    project = get_owned_project(project_id)
 
     if project is None:
         return jsonify({"error": "Project not found"}), 404
@@ -101,12 +129,7 @@ def view_project(project_id):
 @main.route("/projects/<int:project_id>/edit", methods=["GET", "POST"])
 @login_required
 def edit_project(project_id):
-    project = db.session.execute(
-        db.select(Project).where(
-            Project.id == project_id,
-            Project.user_id == current_user.id
-        )
-    ).scalar_one_or_none()
+    project = get_owned_project(project_id)
 
     if project is None:
         return jsonify({"error": "Project not found"}), 404
@@ -136,12 +159,7 @@ def edit_project(project_id):
 @main.route("/projects/<int:project_id>/delete", methods=["POST"])
 @login_required
 def delete_project(project_id):
-    project = db.session.execute(
-        db.select(Project).where(
-            Project.id == project_id,
-            Project.user_id == current_user.id
-        )
-    ).scalar_one_or_none()
+    project = get_owned_project(project_id)
 
     if project is None:
         return jsonify({"error": "Project not found"}), 404
@@ -151,3 +169,118 @@ def delete_project(project_id):
 
     flash("Project deleted successfully.", "success")
     return redirect(url_for("main.list_projects"))
+
+
+@main.route("/projects/<int:project_id>/tasks", methods=["GET"])
+@login_required
+def list_tasks(project_id):
+    project = get_owned_project(project_id)
+
+    if project is None:
+        return jsonify({"error": "Project not found"}), 404
+
+    tasks = db.session.execute(
+        db.select(Task)
+        .where(Task.project_id == project.id)
+        .order_by(Task.created_at.desc())
+    ).scalars().all()
+
+    return render_template(
+        "tasks/list.html",
+        project=project,
+        tasks=tasks
+    )
+
+
+@main.route(
+    "/projects/<int:project_id>/tasks/create",
+    methods=["GET", "POST"]
+)
+@login_required
+def create_task(project_id):
+    project = get_owned_project(project_id)
+
+    if project is None:
+        return jsonify({"error": "Project not found"}), 404
+
+    form = TaskForm()
+
+    if form.validate_on_submit():
+        task = Task(
+            title=form.title.data.strip(),
+            description=(form.description.data or "").strip() or None,
+            status=form.status.data,
+            due_date=task_due_datetime(form.due_date.data),
+            project_id=project.id
+        )
+
+        db.session.add(task)
+        db.session.commit()
+
+        flash("Task created successfully.", "success")
+        return redirect(
+            url_for("main.list_tasks", project_id=project.id)
+        )
+
+    return render_template(
+        "tasks/create.html",
+        form=form,
+        project=project
+    )
+
+
+@main.route("/tasks/<int:task_id>/edit", methods=["GET", "POST"])
+@login_required
+def edit_task(task_id):
+    task = get_owned_task(task_id)
+
+    if task is None:
+        return jsonify({"error": "Task not found"}), 404
+
+    form = TaskForm(obj=task)
+
+    if task.due_date and not form.is_submitted():
+        form.due_date.data = task.due_date.date()
+
+    if form.validate_on_submit():
+        task.title = form.title.data.strip()
+        task.description = (
+            (form.description.data or "").strip() or None
+        )
+        task.status = form.status.data
+        task.due_date = task_due_datetime(form.due_date.data)
+
+        db.session.commit()
+
+        flash("Task updated successfully.", "success")
+        return redirect(
+            url_for(
+                "main.list_tasks",
+                project_id=task.project_id
+            )
+        )
+
+    return render_template(
+        "tasks/edit.html",
+        form=form,
+        task=task
+    )
+
+
+@main.route("/tasks/<int:task_id>/delete", methods=["POST"])
+@login_required
+def delete_task(task_id):
+    task = get_owned_task(task_id)
+
+    if task is None:
+        return jsonify({"error": "Task not found"}), 404
+
+    project_id = task.project_id
+
+    db.session.delete(task)
+    db.session.commit()
+
+    flash("Task deleted successfully.", "success")
+    return redirect(
+        url_for("main.list_tasks", project_id=project_id)
+    )

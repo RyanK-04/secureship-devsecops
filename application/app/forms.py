@@ -1,9 +1,12 @@
+
 from flask_wtf import FlaskForm
 from wtforms import (
     StringField,
     PasswordField,
     SubmitField,
-    TextAreaField
+    TextAreaField,
+    SelectField,
+    DateField
 )
 from wtforms.validators import (
     DataRequired,
@@ -12,6 +15,7 @@ from wtforms.validators import (
     Length,
     Optional
 )
+from wtforms.fields import SelectChoice
 
 
 class RegistrationForm(FlaskForm):
@@ -64,6 +68,7 @@ class LoginForm(FlaskForm):
 
     submit = SubmitField("Login")
 
+
 class ProjectForm(FlaskForm):
     name = StringField(
         "Project Name",
@@ -82,3 +87,40 @@ class ProjectForm(FlaskForm):
     )
 
     submit = SubmitField("Save Project")
+
+
+class TaskForm(FlaskForm):
+    title = StringField(
+        "Task Title",
+        validators=[
+            DataRequired(),
+            Length(min=3, max=150)
+        ]
+    )
+
+    description = TextAreaField(
+        "Description",
+        validators=[
+            Optional(),
+            Length(max=5000)
+        ]
+    )
+
+    status = SelectField(
+        "Status",
+        choices=[
+           SelectChoice("todo", "To Do"),
+           SelectChoice("in_progress", "In Progress"),
+           SelectChoice("done", "Done")
+        ],
+        default="todo",
+        validators=[DataRequired()]
+    )
+
+    due_date = DateField(
+        "Due Date",
+        format="%Y-%m-%d",
+        validators=[Optional()]
+    )
+
+    submit = SubmitField("Save Task")

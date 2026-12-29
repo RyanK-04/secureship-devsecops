@@ -1,0 +1,61 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tasks | SecureShip</title>
+</head>
+<body>
+    <h1>Tasks: {{ project.name }}</h1>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <p>{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    <p>
+        <a href="{{ url_for('main.create_task', project_id=project.id) }}">
+            Create New Task
+        </a>
+    </p>
+
+    {% if tasks %}
+        <ul>
+            {% for task in tasks %}
+                <li>
+                    <h2>{{ task.title }}</h2>
+
+                    <p>{{ task.description or "No description provided." }}</p>
+
+                    <p>Status: {{ task.status }}</p>
+
+                    <p>
+                        Due:
+                        {{ task.due_date.strftime("%Y-%m-%d") if task.due_date else "Not set" }}
+                    </p>
+
+                    <a href="{{ url_for('main.edit_task', task_id=task.id) }}">
+                        Edit Task
+                    </a>
+
+                    <form method="POST"
+                          action="{{ url_for('main.delete_task', task_id=task.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit">Delete Task</button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>No tasks have been created for this project yet.</p>
+    {% endif %}
+
+    <p>
+        <a href="{{ url_for('main.view_project', project_id=project.id) }}">
+            Back to Project
+        </a>
+    </p>
+</body>
+</html>

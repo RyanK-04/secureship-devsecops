@@ -1,0 +1,58 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Task | SecureShip</title>
+</head>
+<body>
+    <h1>Create Task</h1>
+
+    <p>Project: {{ project.name }}</p>
+
+    <form method="POST">
+        {{ form.hidden_tag() }}
+
+        <p>
+            {{ form.title.label }}
+            {{ form.title() }}
+            {% for error in form.title.errors %}
+                <span>{{ error }}</span>
+            {% endfor %}
+        </p>
+
+        <p>
+            {{ form.description.label }}
+            {{ form.description() }}
+            {% for error in form.description.errors %}
+                <span>{{ error }}</span>
+            {% endfor %}
+        </p>
+
+        <p>
+            {{ form.status.label }}
+            {{ form.status() }}
+            {% for error in form.status.errors %}
+                <span>{{ error }}</span>
+            {% endfor %}
+        </p>
+
+        <p>
+            {{ form.due_date.label }}
+            {{ form.due_date() }}
+            {% for error in form.due_date.errors %}
+                <span>{{ error }}</span>
+            {% endfor %}
+        </p>
+
+        {{ form.submit() }}
+    </form>
+
+    <p>
+        <a href="{{ url_for('main.list_tasks', project_id=project.id) }}">
+            Cancel
+        </a>
+    </p>
+</body>
+</html>
