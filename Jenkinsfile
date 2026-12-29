@@ -20,6 +20,47 @@ def runPipeline() {
 
         echo 'Repository structure validation passed.'
     }
+
+    stage('Test') {
+        withCredentials([
+            usernamePassword(
+                credentialsId: 'secureship-db-credentials',
+                usernameVariable: 'DB_USER',
+                passwordVariable: 'DB_PASSWORD'
+            )
+        ]) {
+            sh '''
+                set -eu
+
+                export SECRET_KEY="ci-test-secret"
+                export JWT_SECRET_KEY="ci-test-jwt-secret"
+
+                uv venv --python 3.14 .venv
+
+                uv pip install \
+                    --python .venv/bin/python \
+                    -r application/requirements.txt
+
+                export DATABASE_URL="$(.venv/bin/python -c '
+from sqlalchemy.engine import URL
+import os
+
+url = URL.create(
+    "postgresql+psycopg",
+    username=os.environ["DB_USER"],
+    password=os.environ["DB_PASSWORD"],
+    host="secureship-db",
+    port=5432,
+    database="secureship_db",
+)
+print(url.render_as_string(hide_password=False))
+')"
+
+                cd application
+                ../.venv/bin/python -m pytest -q tests
+            '''
+        }
+    }
 }
 
 runPipeline()
