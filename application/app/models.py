@@ -1,9 +1,7 @@
 from datetime import datetime, timezone
-
 from flask_login import UserMixin
 from sqlalchemy import Index, func
 from werkzeug.security import generate_password_hash, check_password_hash
-
 from app.extensions import db, login_manager
 
 
@@ -91,6 +89,43 @@ class Task(db.Model):
         default=lambda: datetime.now(timezone.utc),
         nullable=False
     )
+
+class TokenBlocklist(db.Model):
+    __tablename__ = "token_blocklist"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    jti = db.Column(
+        db.String(36),
+        unique=True,
+        nullable=False,
+        index=True
+    )
+
+    token_type = db.Column(
+        db.String(10),
+        nullable=False
+    )
+
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True
+    )
+
+    revoked_at = db.Column(
+        db.DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False
+    )
+
+    expires_at = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False
+    )
+
+    user = db.relationship("User", backref="revoked_tokens")
 
 @login_manager.user_loader
 def load_user(user_id):
